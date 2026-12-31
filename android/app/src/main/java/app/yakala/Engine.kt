@@ -7,6 +7,7 @@ import com.yausername.youtubedl_android.YoutubeDLRequest
 import kotlinx.coroutines.CompletableDeferred
 import org.json.JSONObject
 import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.concurrent.thread
 
 enum class Quality(val label: String, val args: List<String>, val audio: Boolean = false) {
@@ -66,6 +67,7 @@ object Engine {
         "|%(progress.speed)s|%(progress.eta)s|%(info.format_id)s|%(info.acodec)s|%(info.playlist_index)s|%(info.n_entries)s"
 
     private val ready = CompletableDeferred<Unit>()
+    private val cancelled = ConcurrentHashMap.newKeySet<String>()
     private lateinit var app: Context
     private lateinit var plugins: File
 
@@ -106,7 +108,7 @@ object Engine {
 
     /** Bloklar; arka plan iş parçacığında çağrılmalı. */
     suspend fun info(url: String, cookies: File?, processId: String): VideoInfo {
-        ready.await()
+        awaitReady(processId)
         try {
             val req = request(url, cookies).addOption("-J").addOption("--playlist-end", 1).addOption("--no-warnings")
             val out = YoutubeDL.execute(req, processId).out
@@ -128,7 +130,7 @@ object Engine {
     }
 
     suspend fun download(url: String, quality: Quality, dir: File, cookies: File?, processId: String, onProgress: (Progress) -> Unit): List<File> {
-        ready.await()
+        awaitReady(processId)
         val meter = ProgressMeter()
         val req = request(url, cookies).apply {
             quality.args.chunkedOptions().forEach { (k, v) -> if (v == null) addOption(k) else addOption(k, v) }
@@ -161,7 +163,22 @@ object Engine {
         return done
     }
 
-    fun cancel(processId: String) { YoutubeDL.destroyProcessById(processId) }
+    /** Süreç henüz başlamadıysa hiç başlatmaz, başladıysa durdurur. Çağıranı bekletmez. */
+    fun cancel(processId: String) {
+        cancelled += processId
+        thread(name = "cancel") {
+            // Süreç tam bu sırada başlıyor olabilir; kütüphanenin listesine girene kadar birkaç kez dene.
+            repeat(20) {
+                if (runCatching { YoutubeDL.destroyProcessById(processId) }.getOrDefault(false)) return@thread
+                Thread.sleep(250)
+            }
+        }
+    }
+
+    private suspend fun awaitReady(processId: String) {
+        ready.await()
+        if (processId in cancelled) throw YoutubeDL.CanceledException()
+    }
 
     suspend fun update(): Boolean {
         ready.await()
