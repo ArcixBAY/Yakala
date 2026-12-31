@@ -121,6 +121,8 @@ class Engine {
       '--newline', '--progress', '--progress-template', PROGRESS,
       '--no-simulate', '--print', 'after_move:YKLF|%(filepath)s',
       '--no-mtime', '--windows-filenames', '--playlist-end', '20', '--concurrent-fragments', '4',
+      // Sabit blok: yt-dlp'nin kendi ayarı yavaş işlemcide bloğu 1 bayta kadar küçültüp takılabiliyor.
+      '--buffer-size', '64K', '--no-resize-buffer', '--progress-delta', '0.3',
       '-o', path.join(dir.replace(/%/g, '%%'), '%(title).80B [%(id).40B].%(ext)s'), '--', url];
     const job = this.run(args, (line) => {
       if (line.startsWith('YKLP|')) onProgress?.(meter(line));

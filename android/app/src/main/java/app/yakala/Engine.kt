@@ -143,6 +143,10 @@ object Engine {
             addOption("--windows-filenames")
             addOption("--playlist-end", 20)
             addOption("--concurrent-fragments", 4)
+            // Sabit blok: yt-dlp'nin kendi ayarı yavaş işlemcide bloğu 1 bayta kadar küçültüp takılabiliyor.
+            addOption("--buffer-size", "64K")
+            addOption("--no-resize-buffer")
+            addOption("--progress-delta", "0.3")
             addOption("-o", "${dir.absolutePath}/%(title).80B [%(id).40B].%(ext)s")
         }
         var error: Exception? = null
