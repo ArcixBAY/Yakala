@@ -1,5 +1,9 @@
 'use strict';
 const api = window.yakala;
+const THEMES = { mor: 'Mor', mavi: 'Mavi', yesil: 'Yeşil', pembe: 'Pembe', kirmizi: 'Kırmızı', turuncu: 'Turuncu' };
+// Ana süreç rengi adreste yolluyor; böylece pencere ilk karede doğru renkle açılıyor.
+const startTheme = new URLSearchParams(location.search).get('theme');
+document.documentElement.dataset.theme = THEMES[startTheme] ? startTheme : 'mor';
 const $ = (id) => document.getElementById(id);
 const items = new Map();
 let cfg = null;
@@ -158,6 +162,13 @@ function renderAccounts() {
       }), { className: 'quiet' }));
   }));
 }
+$('set-theme').append(...Object.entries(THEMES).map(([id, name]) => {
+  const radio = el('input', { type: 'radio', name: 'theme', value: id, checked: id === document.documentElement.dataset.theme });
+  radio.addEventListener('change', () => { document.documentElement.dataset.theme = id; api.theme(id); });
+  const swatch = el('label', {}, radio, el('i'), el('span', { textContent: name }));
+  swatch.querySelector('i').dataset.theme = id;
+  return swatch;
+}));
 $('btn-settings').addEventListener('click', async () => {
   $('set-dir').textContent = cfg.dir;
   renderAccounts();

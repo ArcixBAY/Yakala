@@ -11,11 +11,14 @@ import android.util.Size
 import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -34,6 +37,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -49,21 +53,23 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Locale
 
-private val Hot = Color(0xFFFF5A1F)
-private val OnHot = Color(0xFF1B0D06)
+private val LocalAccent = staticCompositionLocalOf { Accent.MOR }
+private val Hot @Composable get() = LocalAccent.current.color
+private val OnHot @Composable get() = LocalAccent.current.on
+private val Deep @Composable get() = LocalAccent.current.deep
 
 @Composable
-fun YakalaTheme(content: @Composable () -> Unit) {
+fun YakalaTheme(accent: Accent, content: @Composable () -> Unit) {
     val scheme = if (isSystemInDarkTheme()) darkColorScheme(
-        primary = Hot, onPrimary = OnHot, background = Color(0xFF15110F), surface = Color(0xFF15110F), onSurface = Color(0xFFF6EFEB),
-        onBackground = Color(0xFFF6EFEB), onSurfaceVariant = Color(0xFFB3A49C), surfaceVariant = Color(0xFF2A221F),
-        surfaceContainerLow = Color(0xFF1D1815), outlineVariant = Color(0xFF362C27), error = Color(0xFFFF8F84), tertiary = Color(0xFF7FD6A0),
+        primary = accent.color, onPrimary = accent.on, background = Color(0xFF131116), surface = Color(0xFF131116), onSurface = Color(0xFFF2EFF5),
+        onBackground = Color(0xFFF2EFF5), onSurfaceVariant = Color(0xFFAAA3B3), surfaceVariant = Color(0xFF27232D),
+        surfaceContainerLow = Color(0xFF1B181F), outlineVariant = Color(0xFF322E39), error = Color(0xFFFF8F84), tertiary = Color(0xFF7FD6A0),
     ) else lightColorScheme(
-        primary = Hot, onPrimary = OnHot, background = Color.White, surface = Color.White, onSurface = Color(0xFF1A1412),
-        onBackground = Color(0xFF1A1412), onSurfaceVariant = Color(0xFF6A5D57), surfaceVariant = Color(0xFFF5EFEB),
-        surfaceContainerLow = Color.White, outlineVariant = Color(0xFFE7DCD6), error = Color(0xFFB3201A), tertiary = Color(0xFF1C6B3C),
+        primary = accent.color, onPrimary = accent.on, background = Color.White, surface = Color.White, onSurface = Color(0xFF17151A),
+        onBackground = Color(0xFF17151A), onSurfaceVariant = Color(0xFF645F6B), surfaceVariant = Color(0xFFF3F1F5),
+        surfaceContainerLow = Color.White, outlineVariant = Color(0xFFE4E0E8), error = Color(0xFFB3201A), tertiary = Color(0xFF1C6B3C),
     )
-    MaterialTheme(colorScheme = scheme, content = content)
+    CompositionLocalProvider(LocalAccent provides accent) { MaterialTheme(colorScheme = scheme, content = content) }
 }
 
 @Composable
@@ -116,13 +122,13 @@ private fun Header(text: String, message: String, onText: (String) -> Unit, onSu
         ) {
             BasicTextField(
                 text, onText, Modifier.weight(1f).padding(horizontal = 12.dp), singleLine = true,
-                textStyle = TextStyle(color = Color(0xFF1A1412), fontSize = 16.sp), cursorBrush = SolidColor(OnHot),
+                textStyle = TextStyle(color = Color(0xFF17151A), fontSize = 16.sp), cursorBrush = SolidColor(Deep),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
                 keyboardActions = KeyboardActions(onGo = { onSubmit() }),
-                decorationBox = { inner -> Box { if (text.isEmpty()) Text("Video linkini yapıştır", color = Color(0xFF7B6C65), fontSize = 16.sp); inner() } },
+                decorationBox = { inner -> Box { if (text.isEmpty()) Text("Video linkini yapıştır", color = Color(0xFF6F6A77), fontSize = 16.sp); inner() } },
             )
             Button(onSubmit, Modifier.height(48.dp), shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = OnHot, contentColor = Color.White)) {
+                colors = ButtonDefaults.buttonColors(containerColor = Deep, contentColor = Color.White)) {
                 Text(if (text.isBlank()) "Yapıştır" else "İndir", fontWeight = FontWeight.Bold, fontSize = 15.sp)
             }
         }
@@ -269,10 +275,10 @@ private fun AskSheet(ask: Ask, onDismiss: () -> Unit, onDownload: (Ask) -> Unit,
 
 @Composable
 private fun Badge(text: String, modifier: Modifier) =
-    Text(text, modifier.padding(12.dp).clip(RoundedCornerShape(7.dp)).background(OnHot).padding(9.dp, 3.dp), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+    Text(text, modifier.padding(12.dp).clip(RoundedCornerShape(7.dp)).background(Deep).padding(9.dp, 3.dp), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
 
 // ---------- ayarlar ----------
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun SettingsSheet(onDismiss: () -> Unit, onLogin: (Site, () -> Unit) -> Unit) {
     val c = MaterialTheme.colorScheme
@@ -284,6 +290,8 @@ private fun SettingsSheet(onDismiss: () -> Unit, onLogin: (Site, () -> Unit) -> 
     ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.surfaceContainerLow) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(22.dp, 0.dp, 22.dp, 24.dp)) {
             Text("Ayarlar", fontSize = 23.sp, fontWeight = FontWeight.Bold)
+            Title("Tema rengi")
+            FlowRow(Modifier.padding(top = 4.dp), maxItemsInEachRow = 3) { Accent.entries.forEach { Swatch(it, Modifier.weight(1f)) } }
             Title("Kayıt yeri")
             Note("Videolar galeride “Yakala” albümünde (Movies/Yakala), sesler Music/Yakala klasöründe.")
             Title("Hesaplar")
@@ -306,6 +314,19 @@ private fun SettingsSheet(onDismiss: () -> Unit, onLogin: (Site, () -> Unit) -> 
             }
             Note("Her gün kendini günceller. Bir site aniden çalışmazsa buradan elle güncelle.")
         }
+    }
+}
+
+@Composable
+private fun Swatch(accent: Accent, modifier: Modifier) {
+    val c = MaterialTheme.colorScheme
+    val on = accent == Downloads.accent
+    Column(
+        modifier.clip(RoundedCornerShape(12.dp)).selectable(on, role = Role.RadioButton) { Downloads.accent = accent }.padding(vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Box(Modifier.size(46.dp).border(3.dp, if (on) c.onSurface else Color.Transparent, CircleShape).padding(6.dp).clip(CircleShape).background(accent.color))
+        Text(accent.label, fontSize = 14.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal, color = if (on) c.onSurface else c.onSurfaceVariant)
     }
 }
 

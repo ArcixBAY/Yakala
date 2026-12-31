@@ -14,9 +14,11 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -79,11 +81,15 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Üst şerit her temada turuncu: simgeler koyu kalmalı.
-        enableEdgeToEdge(statusBarStyle = SystemBarStyle.light(0, 0))
+        enableEdgeToEdge()
         if (savedInstanceState == null) fromShare(intent)
         setContent {
-            YakalaTheme {
+            val accent = Downloads.accent
+            // Durum çubuğu simgeleri üst şeridin rengine uymalı: koyu yazılı renkte koyu, diğerlerinde beyaz.
+            LaunchedEffect(accent) {
+                enableEdgeToEdge(statusBarStyle = if (accent.on == Color.White) SystemBarStyle.dark(0) else SystemBarStyle.light(0, 0))
+            }
+            YakalaTheme(accent) {
                 MainScreen(
                     ask = model.ask,
                     onLink = { model.open(it, this) },

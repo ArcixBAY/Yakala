@@ -8,6 +8,9 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import com.yausername.youtubedl_android.YoutubeDL
@@ -53,6 +56,10 @@ object Downloads {
     var quality: Quality
         get() = Quality.entries.firstOrNull { it.name == prefs.getString("quality", null) } ?: Quality.BEST
         set(v) = prefs.edit { putString("quality", v.name) }
+    private var accentState by mutableStateOf<Accent?>(null)
+    var accent: Accent
+        get() = accentState ?: Accent.entries.firstOrNull { it.name == prefs.getString("accent", null) } ?: Accent.MOR
+        set(v) { accentState = v; prefs.edit { putString("accent", v.name) } }
     var lastClip: String
         get() = prefs.getString("lastClip", "").orEmpty()
         set(v) = prefs.edit { putString("lastClip", v) }

@@ -20,7 +20,7 @@ const pluginDir = app.isPackaged ? path.join(resources, 'plugins') : path.join(_
 let win = null;
 let engine = null;
 let updating = null;
-let state = { dir: null, quality: 'best', lastClip: '', history: [], accounts: {}, lastUpdate: 0, bundled: '' };
+let state = { dir: null, quality: 'best', theme: 'mor', lastClip: '', history: [], accounts: {}, lastUpdate: 0, bundled: '' };
 const jobs = new Map(); // id -> {item, cancel}
 const previews = new Map();
 
@@ -247,6 +247,7 @@ function wireIpc() {
     return state.dir;
   });
   ipcMain.handle('quality', (_e, q) => { if (QUALITIES[q]) { state.quality = q; save(); } });
+  ipcMain.handle('theme', (_e, t) => { if (/^[a-z]+$/.test(t)) { state.theme = t; save(); } });
   ipcMain.handle('login', (_e, key) => loginTo(key));
   ipcMain.handle('logout', (_e, key) => logout(key));
   ipcMain.handle('update-engine', async () => (jobs.size ? { ok: false, busy: true } : updateEngine()));
@@ -258,13 +259,13 @@ function createWindow() {
   win = new BrowserWindow({
     width: 560, height: 780, minWidth: 400, minHeight: 520, show: false, title: 'Yakala',
     icon: path.join(__dirname, 'build', 'icon.png'),
-    backgroundColor: nativeTheme.shouldUseDarkColors ? '#10151b' : '#eef1f4', autoHideMenuBar: true,
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#131116' : '#ffffff', autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false },
   });
   win.removeMenu();
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (e) => e.preventDefault());
-  win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+  win.loadFile(path.join(__dirname, 'renderer', 'index.html'), { query: { theme: state.theme } });
   win.once('ready-to-show', () => win.show());
   setTimeout(() => { if (win && !win.isDestroyed() && !win.isVisible()) win.show(); }, 5000); // çizim gecikse de pencere açılsın
   win.on('focus', checkClipboard);

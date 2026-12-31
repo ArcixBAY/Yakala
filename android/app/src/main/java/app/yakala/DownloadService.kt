@@ -11,6 +11,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.IBinder
+import androidx.compose.ui.graphics.toArgb
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
@@ -58,7 +59,7 @@ class DownloadService : Service() {
         val active = items.filter { it.status == Status.RUNNING }
         val percent = if (active.isEmpty()) 0 else active.map { it.progress.percent }.average().toInt()
         return NotificationCompat.Builder(this, "indirme")
-            .setSmallIcon(R.drawable.ic_notify).setColor(0xFFFF5A1F.toInt())
+            .setSmallIcon(R.drawable.ic_notify).setColor(Downloads.accent.color.toArgb())
             .setContentTitle(if (active.size > 1) "${active.size} video iniyor" else "Video iniyor")
             .setContentText(active.singleOrNull()?.title)
             .setProgress(100, percent, percent == 0)
@@ -85,7 +86,7 @@ class DownloadService : Service() {
         fun notifyDone(c: Context, id: String, title: String) {
             if (MainActivity.visible) return
             channels(c)
-            post(c, id.hashCode(), NotificationCompat.Builder(c, "bitti").setSmallIcon(R.drawable.ic_notify).setColor(0xFFFF5A1F.toInt())
+            post(c, id.hashCode(), NotificationCompat.Builder(c, "bitti").setSmallIcon(R.drawable.ic_notify).setColor(Downloads.accent.color.toArgb())
                 .setContentTitle("Video indi").setContentText(title).setAutoCancel(true).setContentIntent(openApp(c)).build())
         }
     }
