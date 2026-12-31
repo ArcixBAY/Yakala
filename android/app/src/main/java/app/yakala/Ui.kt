@@ -238,7 +238,7 @@ private fun AskSheet(ask: Ask, onDismiss: () -> Unit, onDownload: (Ask) -> Unit,
     val c = MaterialTheme.colorScheme
     var quality by remember { mutableStateOf(Downloads.quality) }
     val site = Site.of(ask.link.login).takeIf { ask.problem?.code == "login" }
-    ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.surfaceContainerLow, dragHandle = null) {
+    ModalBottomSheet(onDismiss, Modifier.statusBarsPadding(), sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.surfaceContainerLow, dragHandle = null) {
         Column(Modifier.verticalScroll(rememberScrollState())) {
             Box(Modifier.fillMaxWidth().height(210.dp).background(Hot)) {
                 Thumb(null, ask.info?.thumbnail)
@@ -287,7 +287,7 @@ private fun SettingsSheet(onDismiss: () -> Unit, onLogin: (Site, () -> Unit) -> 
     var engine by remember { mutableStateOf("Sürüm okunuyor") }
     var busy by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { engine = runCatching { "Sürüm ${withContext(Dispatchers.IO) { Engine.version() }}" }.getOrDefault("Motor açılamadı") }
-    ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.surfaceContainerLow) {
+    ModalBottomSheet(onDismiss, Modifier.statusBarsPadding(), sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.surfaceContainerLow) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(22.dp, 0.dp, 22.dp, 24.dp)) {
             Text("Ayarlar", fontSize = 23.sp, fontWeight = FontWeight.Bold)
             Title("Tema rengi")
