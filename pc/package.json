@@ -1,0 +1,60 @@
+{
+  "name": "yakala",
+  "productName": "Yakala",
+  "version": "1.0.0",
+  "description": "Kopyaladığın video linkini yakalar, sorar, indirir.",
+  "author": "Yakala",
+  "license": "MIT",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test",
+    "fetch": "bash scripts/fetch-bins.sh",
+    "dist": "electron-builder --win --x64"
+  },
+  "build": {
+    "appId": "app.yakala.pc",
+    "productName": "Yakala",
+    "files": [
+      "main.js",
+      "preload.js",
+      "lib/**",
+      "renderer/**",
+      "build/icon.png"
+    ],
+    "electronLanguages": [
+      "tr",
+      "en-US"
+    ],
+    "compression": "maximum",
+    "extraResources": [
+      {
+        "from": "resources/bin",
+        "to": "bin"
+      },
+      {
+        "from": "../shared/plugins",
+        "to": "plugins",
+        "filter": [
+          "**/*.py"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "artifactName": "Yakala-Kurulum.exe",
+      "language": "1055",
+      "createDesktopShortcut": true
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.8.3",
+    "electron-builder": "^26.18.0"
+  }
+}

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https: data:">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width">
+<title>Yakala</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v10m-4.5-4L12 13.5 16.5 9M4 14c1 4 4 6 8 6s7-2 8-6"/></svg>Yakala</h1>
+    <div class="tools">
+      <button id="btn-dir" class="flat">Klasörü aç</button>
+      <button id="btn-settings" class="flat">Ayarlar</button>
+    </div>
+  </div>
+  <form id="form">
+    <input id="url" type="text" placeholder="Video linkini yapıştır" autocomplete="off" spellcheck="false" aria-label="Video linki">
+    <button id="btn-go" type="submit">Yapıştır</button>
+  </form>
+  <p id="form-msg" role="status"></p>
+</header>
+<main>
+  <section id="empty">
+    <h2>Bir video linki kopyala, sonra buraya dön</h2>
+    <p>Yakala linki kendisi görür ve indirmek isteyip istemediğini sorar.</p>
+    <p class="sites">YouTube, Shorts, Instagram, TikTok, X, Threads, Facebook, Reddit, Pinterest, Snapchat, Twitch, Vimeo ve daha fazlası</p>
+  </section>
+  <ul id="list"></ul>
+</main>
+
+<dialog id="ask" aria-labelledby="ask-q">
+  <div class="thumb" id="ask-thumb"><span id="ask-platform"></span><span id="ask-dur"></span></div>
+  <div class="pad">
+    <h2 id="ask-q">Bu videoyu indirmek ister misin?</h2>
+    <p id="ask-title"></p>
+    <p id="ask-err" class="err" hidden></p>
+    <fieldset id="ask-quality"><legend>Kalite</legend></fieldset>
+    <div class="row">
+      <button id="ask-no" class="quiet">Şimdi değil</button>
+      <button id="ask-yes" class="main">İndir</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="settings" aria-labelledby="set-h">
+  <div class="pad">
+    <h2 id="set-h">Ayarlar</h2>
+    <h3>Kayıt klasörü</h3>
+    <div class="line"><span id="set-dir"></span><button id="set-pick" class="quiet">Değiştir</button></div>
+    <h3>Hesaplar</h3>
+    <p class="note">Bazı videolar (özellikle Instagram) giriş ister. Girişin yalnızca bu bilgisayarda saklanır.</p>
+    <div id="set-accounts"></div>
+    <h3>İndirme motoru</h3>
+    <div class="line"><span id="set-engine">Sürüm okunuyor</span><button id="set-update" class="quiet">Güncelle</button></div>
+    <p class="note">Her gün kendini günceller. Bir site aniden çalışmazsa buradan elle güncelle.</p>
+    <div class="row"><button id="set-close" class="main">Tamam</button></div>
+  </div>
+</dialog>
+<script src="app.js"></script>
+</body>
+</html>
