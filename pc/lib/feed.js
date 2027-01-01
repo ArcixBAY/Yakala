@@ -12,21 +12,28 @@ function newer(a, b) {
   for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
   return false;
 }
+const DAY = /^\d{4}-\d\d-\d\d$/;
 const text = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 
 /** Ham durum dosyasından bu cihazı ilgilendirenleri çıkarır. today: "2027-01-01" */
 function readFeed(data, { version, target, today, base = FILES }) {
-  const out = { update: null, news: null };
+  const out = { update: null, news: [] };
   const s = data?.surum;
   const f = s?.dosyalar?.[target];
   if (f && /^\d+\.\d+\.\d+$/.test(s.no) && newer(s.no, version) && String(f.url).startsWith(base)
     && /^[0-9a-f]{64}$/.test(f.sha256) && f.boyut > 0) {
     out.update = { version: s.no, notes: text(s.yenilikler, 500), url: f.url, size: f.boyut, sha256: f.sha256 };
   }
-  const d = data?.duyuru;
-  if (d && text(d.id, 60) && text(d.baslik, 100) && /^\d{4}-\d\d-\d\d$/.test(d.bitis) && today <= d.bitis) {
-    out.news = { id: text(d.id, 60), title: text(d.baslik, 100), body: text(d.metin, 1000) };
+  const add = (id, n) => { if (id && text(n.baslik, 100)) out.news.push({ id, title: text(n.baslik, 100), body: text(n.metin, 1000) }); };
+  // Özel günler: her yıl aynı gün olanlar "gun" (ay-gün), tarihi değişenler "bas" ve "bit" ile yazılır.
+  for (const t of Array.isArray(data?.takvim) ? data.takvim : []) {
+    const id = text(t?.id, 50);
+    if (!id) continue;
+    if (t.gun && today.slice(5) === t.gun && !(t.ilk && today < t.ilk)) add(`${id}-${today.slice(0, 4)}`, t);
+    else if (DAY.test(t.bas) && DAY.test(t.bit) && t.bas <= today && today <= t.bit) add(id, t);
   }
+  const d = data?.duyuru;
+  if (d && DAY.test(d.bitis) && today <= d.bitis) add(text(d.id, 60), d);
   return out;
 }
 

@@ -83,11 +83,15 @@ function maybeUpdate() {
 }
 
 // ---------- yeni sürüm ve duyurular ----------
-let feed = { update: null, news: null };
+let feed = { update: null, news: [] };
 let installing = false;
+// Gösterilen ve kapatılan duyuruların kimlikleri, virgülle ayrılmış halde saklanır.
+const has = (key, id) => state[key].split(',').includes(id);
+const remember = (key, id) => { state[key] = [...state[key].split(',').filter((x) => x && x !== id), id].slice(-30).join(); save(); };
+const openNews = () => (state.newsOn ? feed.news.filter((n) => !has('newsClosed', n.id)) : []);
 const visibleFeed = () => ({
   update: feed.update && { version: feed.update.version, notes: feed.update.notes },
-  news: state.newsOn && feed.news && feed.news.id !== state.newsClosed ? feed.news : null,
+  news: openNews()[0] || null,
 });
 async function checkFeed() {
   try {
@@ -96,13 +100,12 @@ async function checkFeed() {
     const today = new Date().toLocaleDateString('sv-SE'); // yerel tarih, 2027-01-01 biçiminde
     feed = readFeed(await res.json(), { version: app.getVersion(), target: 'pc', today, base: process.env.YAKALA_FEED ? 'http' : FILES });
   } catch { return false; }
-  const shown = visibleFeed();
-  send('feed', shown);
-  if (shown.news && shown.news.id !== state.newsShown) {
-    state.newsShown = shown.news.id;
-    save();
+  send('feed', visibleFeed());
+  for (const item of openNews()) {
+    if (has('newsShown', item.id)) continue;
+    remember('newsShown', item.id);
     if (Notification.isSupported()) {
-      const n = new Notification({ title: shown.news.title, body: shown.news.body });
+      const n = new Notification({ title: item.title, body: item.body });
       n.on('click', () => { if (win && !win.isDestroyed()) { win.show(); win.focus(); } });
       n.show();
     }
@@ -317,7 +320,7 @@ function wireIpc() {
   ipcMain.handle('update-engine', async () => (jobs.size ? { ok: false, busy: true } : updateEngine()));
   ipcMain.handle('check-app', async () => ({ ok: await checkFeed(), update: visibleFeed().update }));
   ipcMain.handle('install-update', () => installUpdate());
-  ipcMain.handle('close-news', (_e, id) => { state.newsClosed = String(id); save(); });
+  ipcMain.handle('close-news', (_e, id) => { remember('newsClosed', String(id)); send('feed', visibleFeed()); });
   ipcMain.handle('news-on', (_e, on) => { state.newsOn = Boolean(on); save(); send('feed', visibleFeed()); });
   ipcMain.handle('engine-version', () => engine.version());
   ipcMain.on('ready', checkClipboard);
@@ -361,7 +364,7 @@ app.whenReady().then(() => {
   wireIpc();
   createWindow();
   setTimeout(checkFeed, 3000);
-  setInterval(checkFeed, 6 * 3600 * 1000);
+  setInterval(checkFeed, 3 * 3600 * 1000);
   setTimeout(maybeUpdate, 20000);
   setInterval(maybeUpdate, 3600 * 1000);
 });

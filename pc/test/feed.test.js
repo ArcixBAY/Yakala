@@ -9,9 +9,9 @@ const { readFeed, fetchVerified } = require('../lib/feed');
 
 for (const c of require('../../shared/feed-cases.json')) {
   test(`durum: ${c.name}`, () => {
-    const r = readFeed(c.feed, { version: c.version, target: 'T', today: '2027-01-01' });
+    const r = readFeed(c.feed, { version: c.version, target: 'T', today: c.today || '2027-01-01' });
     assert.equal(r.update?.version ?? null, c.update);
-    assert.equal(r.news?.id ?? null, c.news);
+    assert.equal(r.news.map((n) => n.id).join() || null, c.news);
   });
 }
 test('indirilen dosya doğrulanır', async () => {
@@ -26,5 +26,12 @@ test('indirilen dosya doğrulanır', async () => {
   await assert.rejects(fetchVerified(get, { ...good, size: 3 }, file, () => {}));
 });
 test('yayındaki durum dosyası okunabiliyor', () => {
-  JSON.parse(fs.readFileSync(path.join(__dirname, '../../yayin/durum.json'), 'utf8'));
+  const data = JSON.parse(fs.readFileSync(path.join(__dirname, '../../yayin/durum.json'), 'utf8'));
+  const on = (today) => readFeed(data, { version: '1.0.0', target: 'pc', today }).news.map((n) => n.id);
+  // 2027'deki bütün özel günler, bayramların ilk ve son günü ve sınırları
+  const want = { '03-08': '', '03-09': 'ramazan-2027', '03-11': 'ramazan-2027', '03-12': '', '04-23': '23-nisan-2027', '05-01': '1-mayis-2027',
+    '05-15': '', '05-16': 'kurban-2027', '05-18': 'kurban-2027', '05-19': '19-mayis-2027', '05-20': '', '07-15': '15-temmuz-2027',
+    '08-30': '30-agustos-2027', '10-29': '29-ekim-2027', '10-30': '' };
+  for (const [day, id] of Object.entries(want)) assert.equal(on(`2027-${day}`).join(), id, day);
+  assert.equal(on('2028-01-01').join(), 'yilbasi-2028');
 });

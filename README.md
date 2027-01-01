@@ -65,6 +65,9 @@ Yeni bir siteyi "sorulacak linkler" listesine eklemek için `pc/lib/links.js` ve
 
 `yayin/durum.json` içindeki `duyuru` bölümünü değiştir. Her yeni duyuruya yeni bir `id` ver, `bitis` gününden sonra gösterilmez.
 
+Özel günler `takvim` bölümündedir ve günü gelince kendiliğinden gösterilir. Her yıl aynı gün olanlar `gun` (ay-gün) ile yazılır. Dinî
+bayramların tarihi her yıl değiştiği için `bas` ve `bit` ile, **her yıl yeni tarihleri açıklanınca** eklenmelidir.
+
 ## Lisans
 
 [GPL-3.0](LICENSE). Kullanılan başlıca parçalar: yt-dlp (Unlicense), FFmpeg (LGPL/GPL), youtubedl-android (GPL-3.0), Electron (MIT).

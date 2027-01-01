@@ -27,13 +27,14 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
 import java.time.LocalDate
+import java.time.LocalTime
 import java.util.concurrent.TimeUnit
 
 const val FEED_FILES = "https://github.com/ArcixBAY/Yakala/releases/download/"
 
 data class AppUpdate(val version: String, val notes: String, val url: String, val size: Long, val sha256: String)
 data class News(val id: String, val title: String, val body: String)
-data class FeedInfo(val update: AppUpdate? = null, val news: News? = null)
+data class FeedInfo(val update: AppUpdate? = null, val news: List<News> = emptyList())
 
 fun newerVersion(a: String, b: String): Boolean {
     val (x, y) = listOf(a, b).map { v -> v.split('.').map { it.toIntOrNull() ?: 0 } }
@@ -52,11 +53,20 @@ fun readFeed(data: JSONObject, version: String, target: String, today: String, b
                 Regex("\\d+\\.\\d+\\.\\d+").matches(it.version) && newerVersion(it.version, version) && it.url.startsWith(base) &&
                     Regex("[0-9a-f]{64}").matches(it.sha256) && it.size > 0
             }
-    val news = data.optJSONObject("duyuru")?.let { d ->
-        val until = d.text("bitis", 20)
-        News(d.text("id", 60), d.text("baslik", 100), d.text("metin", 1000))
-            .takeIf { it.id.isNotEmpty() && it.title.isNotEmpty() && Regex("\\d{4}-\\d\\d-\\d\\d").matches(until) && today <= until }
+    val news = mutableListOf<News>()
+    fun add(id: String, d: JSONObject) { if (id.isNotEmpty() && d.text("baslik", 100).isNotEmpty()) news += News(id, d.text("baslik", 100), d.text("metin", 1000)) }
+    val day = Regex("\\d{4}-\\d\\d-\\d\\d")
+    // Özel günler: her yıl aynı gün olanlar "gun" (ay-gün), tarihi değişenler "bas" ve "bit" ile yazılır.
+    val calendar = data.optJSONArray("takvim")
+    for (i in 0 until (calendar?.length() ?: 0)) {
+        val t = calendar?.optJSONObject(i) ?: continue
+        val id = t.text("id", 50)
+        val (from, to) = t.text("bas", 20) to t.text("bit", 20)
+        if (id.isEmpty()) continue
+        if (t.text("gun", 5) == today.drop(5)) { if (t.text("ilk", 20) <= today) add("$id-${today.take(4)}", t) }
+        else if (day.matches(from) && day.matches(to) && today in from..to) add(id, t)
     }
+    data.optJSONObject("duyuru")?.let { d -> if (day.matches(d.text("bitis", 20)) && today <= d.text("bitis", 20)) add(d.text("id", 60), d) }
     return FeedInfo(update, news)
 }
 
@@ -86,7 +96,8 @@ object Feed {
     private val closed get() = closedState ?: prefs.getString("newsClosed", "").orEmpty()
     val update: AppUpdate? get() = info.update
     val updateCard: AppUpdate? get() = info.update?.takeIf { it.version != laterVersion }
-    val newsCard: News? get() = info.news?.takeIf { newsOn && it.id != closed }
+    private val openNews get() = if (newsOn) closed.split(',').let { c -> info.news.filter { it.id !in c } } else emptyList()
+    val newsCard: News? get() = openNews.firstOrNull()
 
     fun start(context: Context) {
         app = context.applicationContext
@@ -102,7 +113,11 @@ object Feed {
         scope.launch { check() }
     }
 
-    fun closeNews(id: String) { closedState = id; prefs.edit { putString("newsClosed", id) } }
+    // Gösterilen ve kapatılan duyuruların kimlikleri, virgülle ayrılmış halde saklanır.
+    private fun remember(key: String, id: String): String =
+        (prefs.getString(key, "").orEmpty().split(',').filter { it.isNotEmpty() && it != id } + id).takeLast(30).joinToString(",")
+            .also { prefs.edit { putString(key, it) } }
+    fun closeNews(id: String) { closedState = remember("newsClosed", id) }
     fun later() { laterVersion = info.update?.version.orEmpty() }
 
     private fun open(url: String): HttpURLConnection = (URL(url).openConnection() as HttpURLConnection).apply {
@@ -124,7 +139,10 @@ object Feed {
         info = fresh
         if (fresh.update == null && progress == null) dir().deleteRecursively()
         // Ekran açıkken kart zaten görünüyor; bildirim yalnızca uygulama kapalıyken ve her haber için bir kez.
-        notifyOnce("newsShown", newsCard?.id) { DownloadService.notifyNews(app, 2, newsCard?.title.orEmpty(), newsCard?.body.orEmpty()) }
+        // Duyuru gece yarısı telefonu öttürmesin: 9'dan önceyse sonraki denetime kalır.
+        if (MainActivity.visible || LocalTime.now().hour >= 9) openNews.forEach { n ->
+            notifyOnce("newsShown", n.id) { DownloadService.notifyNews(app, n.id.hashCode(), n.title, n.body) }
+        }
         notifyOnce("updateShown", fresh.update?.version) {
             DownloadService.notifyNews(app, 3, "Yakala ${fresh.update?.version} çıktı", "Güncellemek için dokun.")
         }
@@ -132,9 +150,9 @@ object Feed {
     }
 
     private fun notifyOnce(key: String, id: String?, show: () -> Unit) {
-        if (id == null || prefs.getString(key, "") == id) return
+        if (id == null || id in prefs.getString(key, "").orEmpty().split(',')) return
         if (!MainActivity.visible) show()
-        prefs.edit { putString(key, id) }
+        remember(key, id)
     }
 
     /** Kurulu sürümün işlemci türü; farklı türde dosya kurulursa motorun açılmış dosyaları uyuşmaz. */

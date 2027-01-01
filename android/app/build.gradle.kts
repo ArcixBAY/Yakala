@@ -16,8 +16,8 @@ android {
         applicationId = "app.yakala"
         minSdk = 26
         targetSdk = 36
-        versionCode = 5
-        versionName = "1.2.1"
+        versionCode = 6
+        versionName = "1.2.2"
         // Deneme için: -PdenemeDurum=http://127.0.0.1:8000/durum.json
         val test = findProperty("denemeDurum") as String?
         buildConfigField("String", "FEED_URL", "\"${test ?: "https://raw.githubusercontent.com/ArcixBAY/Yakala/main/yayin/durum.json"}\"")

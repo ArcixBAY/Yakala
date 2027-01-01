@@ -5,5 +5,64 @@
     "baslik": "Mutlu yıllar! 🎉",
     "metin": "Yakala'yı kullandığın için teşekkürler. 2027 sana sağlık ve bol kahkaha getirsin. 💜",
     "bitis": "2027-01-05"
-  }
+  },
+  "takvim": [
+    {
+      "id": "yilbasi",
+      "gun": "01-01",
+      "ilk": "2028-01-01",
+      "baslik": "Mutlu yıllar! 🎉",
+      "metin": "Yeni yıl sana sağlık, huzur ve bol kahkaha getirsin. Yakala'yı kullandığın için teşekkürler. 💜"
+    },
+    {
+      "id": "ramazan-2027",
+      "bas": "2027-03-09",
+      "bit": "2027-03-11",
+      "baslik": "Ramazan Bayramın mübarek olsun! 🍬",
+      "metin": "Sevdiklerinle birlikte sağlıklı, huzurlu ve tatlı bir bayram dileriz."
+    },
+    {
+      "id": "23-nisan",
+      "gun": "04-23",
+      "baslik": "23 Nisan kutlu olsun! 🇹🇷",
+      "metin": "Ulusal Egemenlik ve Çocuk Bayramı tüm çocuklara ve içindeki çocuğu yaşatanlara kutlu olsun. 🎈"
+    },
+    {
+      "id": "1-mayis",
+      "gun": "05-01",
+      "baslik": "1 Mayıs kutlu olsun!",
+      "metin": "Emek ve Dayanışma Günü tüm emekçilere kutlu olsun."
+    },
+    {
+      "id": "kurban-2027",
+      "bas": "2027-05-16",
+      "bit": "2027-05-18",
+      "baslik": "Kurban Bayramın mübarek olsun!",
+      "metin": "Sevdiklerinle birlikte sağlıklı, huzurlu ve bereketli bir bayram dileriz."
+    },
+    {
+      "id": "19-mayis",
+      "gun": "05-19",
+      "baslik": "19 Mayıs kutlu olsun! 🇹🇷",
+      "metin": "Atatürk'ü Anma, Gençlik ve Spor Bayramı kutlu olsun. Mustafa Kemal Atatürk'ü saygı ve minnetle anıyoruz."
+    },
+    {
+      "id": "15-temmuz",
+      "gun": "07-15",
+      "baslik": "15 Temmuz Demokrasi ve Millî Birlik Günü",
+      "metin": "Şehitlerimizi rahmetle, gazilerimizi minnetle anıyoruz."
+    },
+    {
+      "id": "30-agustos",
+      "gun": "08-30",
+      "baslik": "30 Ağustos Zafer Bayramı kutlu olsun! 🇹🇷",
+      "metin": "Gazi Mustafa Kemal Atatürk'ü, kahraman şehitlerimizi ve gazilerimizi saygı ve minnetle anıyoruz."
+    },
+    {
+      "id": "29-ekim",
+      "gun": "10-29",
+      "baslik": "29 Ekim Cumhuriyet Bayramı kutlu olsun! 🇹🇷",
+      "metin": "Cumhuriyetimizin yeni yaşı kutlu olsun. Yaşasın Cumhuriyet!"
+    }
+  ]
 }
