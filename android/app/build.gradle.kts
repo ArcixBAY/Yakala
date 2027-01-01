@@ -16,8 +16,13 @@ android {
         applicationId = "app.yakala"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.1.1"
+        versionCode = 4
+        versionName = "1.2.0"
+        // Deneme için: -PdenemeDurum=http://127.0.0.1:8000/durum.json
+        val test = findProperty("denemeDurum") as String?
+        buildConfigField("String", "FEED_URL", "\"${test ?: "https://raw.githubusercontent.com/ArcixBAY/Yakala/main/yayin/durum.json"}\"")
+        buildConfigField("String", "FEED_FILES", "\"${if (test != null) "http" else "https://github.com/ArcixBAY/Yakala/releases/download/"}\"")
+        manifestPlaceholders["cleartext"] = test != null
         buildConfigField("String", "YTDLP_VERSION", "\"2026.12.12\"")
     }
     signingConfigs {
@@ -61,6 +66,7 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.11.0")
     implementation("androidx.core:core-ktx:1.17.0")
     implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.9.4")
+    implementation("androidx.work:work-runtime:2.10.5")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20250517")

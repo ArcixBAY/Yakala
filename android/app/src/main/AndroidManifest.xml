@@ -4,6 +4,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
 
     <application
@@ -13,6 +14,7 @@
         android:icon="@mipmap/ic_launcher"
         android:label="Yakala"
         android:supportsRtl="true"
+        android:usesCleartextTraffic="${cleartext}"
         android:theme="@style/Theme.Yakala">
         <activity
             android:name=".MainActivity"
@@ -31,5 +33,8 @@
         </activity>
         <activity android:name=".LoginActivity" android:exported="false" />
         <service android:name=".DownloadService" android:exported="false" android:foregroundServiceType="dataSync" />
+        <provider android:name="androidx.core.content.FileProvider" android:authorities="app.yakala.dosya" android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/dosyalar" />
+        </provider>
     </application>
 </manifest>

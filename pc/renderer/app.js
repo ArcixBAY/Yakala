@@ -87,6 +87,45 @@ function show(it, atEnd) {
   refreshEmpty();
 }
 
+// ---------- yeni sürüm ve duyuru kartları ----------
+let laterVersion = ''; // "Sonra" denince uygulama yeniden açılana kadar sorma
+let feedNow = { update: null, news: null };
+let installing = false;
+let onProgress = () => {};
+api.onUpdateProgress((p) => onProgress(p));
+function card(title, body, ...acts) {
+  return el('section', { className: 'card' }, el('h2', { textContent: title }), body ? el('p', { textContent: body }) : null, el('div', { className: 'acts' }, ...acts));
+}
+function renderCards(f) {
+  feedNow = f;
+  if (installing) return;
+  const cards = [];
+  if (f.update && f.update.version !== laterVersion) {
+    const go = Object.assign(button('Güncelle', install), { className: 'main' });
+    cards.push(card(`Yeni sürüm var: ${f.update.version}. Güncelleyeyim mi?`, f.update.notes, go,
+      button('Sonra', () => { laterVersion = f.update.version; renderCards(feedNow); })));
+  }
+  if (f.news) cards.push(card(f.news.title, f.news.body, button('Tamam', () => { api.closeNews(f.news.id); renderCards({ ...feedNow, news: null }); })));
+  $('cards').replaceChildren(...cards);
+}
+async function install() {
+  if (installing) return;
+  installing = true;
+  $('settings').close();
+  const line = el('p', { textContent: 'İndiriliyor' });
+  line.setAttribute('role', 'status');
+  const bar = el('progress', { max: 100, value: 0 });
+  $('cards').replaceChildren(el('section', { className: 'card' }, el('h2', { textContent: 'Yakala güncelleniyor' }), line, bar));
+  onProgress = (p) => { bar.value = p; line.textContent = p >= 100 ? 'Kuruluyor. Yakala kapanıp yeniden açılacak.' : `İndiriliyor, %${p}`; };
+  const r = await api.installUpdate();
+  if (r.error) {
+    installing = false;
+    laterVersion = '';
+    renderCards(feedNow);
+    $('cards').querySelector('.card p, .card h2')?.after(el('p', { className: 'err', textContent: r.error }));
+  }
+}
+
 // ---------- "indirmek ister misin?" ----------
 async function openAsk(link) {
   const current = { link, info: null };
@@ -173,6 +212,8 @@ $('set-theme').append(...Object.entries(THEMES).map(([id, name]) => {
 $('btn-settings').addEventListener('click', async () => {
   $('set-dir').textContent = cfg.dir;
   renderAccounts();
+  $('set-app').textContent = feedNow.update ? `Yeni sürüm var: ${feedNow.update.version}` : `Sürüm ${cfg.version}`;
+  $('set-check').textContent = feedNow.update ? 'Güncelle' : 'Denetle';
   $('settings').showModal();
   const v = await api.engineVersion();
   $('set-engine').textContent = v ? `Sürüm ${v}` : 'Sürüm okunamadı';
@@ -186,6 +227,16 @@ $('set-update').addEventListener('click', async () => {
   $('set-engine').textContent = r.busy ? 'Önce süren indirmelerin bitmesini bekle' : r.ok ? `Güncel, sürüm ${r.version}` : 'Güncellenemedi. İnternetini kontrol et.';
   $('set-update').disabled = false;
 });
+$('set-check').addEventListener('click', async () => {
+  if (feedNow.update) { install(); return; }
+  $('set-check').disabled = true;
+  $('set-app').textContent = 'Denetleniyor';
+  const r = await api.checkApp();
+  $('set-check').disabled = false;
+  $('set-app').textContent = !r.ok ? 'Denetlenemedi. İnternetini kontrol et.' : r.update ? `Yeni sürüm var: ${r.update.version}` : `Güncel, sürüm ${cfg.version}`;
+  if (r.update) $('set-check').textContent = 'Güncelle';
+});
+$('set-news').addEventListener('change', (e) => api.newsOn(e.target.checked));
 $('btn-dir').addEventListener('click', () => api.openDir());
 
 (async () => {
@@ -197,6 +248,9 @@ $('btn-dir').addEventListener('click', () => api.openDir());
   }));
   cfg.items.forEach((it) => show(it, true));
   refreshEmpty();
+  $('set-news').checked = cfg.newsOn;
+  renderCards(cfg.feed);
+  api.onFeed(renderCards);
   api.onAsk(openAsk);
   api.onItem((it) => show(it));
   api.onRemoved(drop);

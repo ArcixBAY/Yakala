@@ -103,7 +103,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); fromShare(intent) }
-    override fun onStart() { super.onStart(); visible = true }
+    override fun onStart() { super.onStart(); visible = true; Feed.onOpen() }
     override fun onStop() { visible = false; super.onStop() }
 
     // Android panoyu yalnızca pencere odaktayken okutuyor; bu yüzden onResume değil burası.

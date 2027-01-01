@@ -7,5 +7,6 @@ class YakalaApp : Application() {
         super.onCreate()
         Engine.start(this)
         Downloads.start(this)
+        Feed.start(this)
     }
 }

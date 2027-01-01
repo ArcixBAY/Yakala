@@ -1,0 +1,15 @@
+[
+  {"name": "boş dosya", "feed": {}, "version": "1.2.0", "update": null, "news": null},
+  {"name": "yeni sürüm ve duyuru", "version": "1.2.0", "update": "1.10.0", "news": "yy",
+   "feed": {"surum": {"no": "1.10.0", "yenilikler": "x", "dosyalar": {"T": {"url": "https://github.com/ArcixBAY/Yakala/releases/download/v1.10.0/a", "boyut": 5, "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}}},
+            "duyuru": {"id": "yy", "baslik": "Mutlu yıllar", "metin": "m", "bitis": "2027-01-01"}}},
+  {"name": "aynı sürüm, süresi geçmiş duyuru", "version": "1.10.0", "update": null, "news": null,
+   "feed": {"surum": {"no": "1.10.0", "dosyalar": {"T": {"url": "https://github.com/ArcixBAY/Yakala/releases/download/v1.10.0/a", "boyut": 5, "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}}},
+            "duyuru": {"id": "yy", "baslik": "Mutlu yıllar", "metin": "m", "bitis": "2026-12-31"}}},
+  {"name": "yabancı adres", "version": "1.0.0", "update": null, "news": null,
+   "feed": {"surum": {"no": "1.10.0", "dosyalar": {"T": {"url": "https://example.com/a", "boyut": 5, "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}}}, "duyuru": null}},
+  {"name": "özet yok", "version": "1.0.0", "update": null, "news": null,
+   "feed": {"surum": {"no": "1.10.0", "dosyalar": {"T": {"url": "https://github.com/ArcixBAY/Yakala/releases/download/v1.10.0/a", "boyut": 5}}}}},
+  {"name": "bu cihaza dosya yok", "version": "1.0.0", "update": null, "news": null,
+   "feed": {"surum": {"no": "1.10.0", "dosyalar": {}}}}
+]

@@ -74,6 +74,7 @@ class DownloadService : Service() {
             c.getSystemService(NotificationManager::class.java).createNotificationChannels(listOf(
                 NotificationChannel("indirme", "Süren indirmeler", NotificationManager.IMPORTANCE_LOW),
                 NotificationChannel("bitti", "Biten indirmeler", NotificationManager.IMPORTANCE_DEFAULT),
+                NotificationChannel("duyuru", "Duyurular ve yeni sürümler", NotificationManager.IMPORTANCE_DEFAULT),
             ))
         }
 
@@ -81,6 +82,13 @@ class DownloadService : Service() {
             if (android.os.Build.VERSION.SDK_INT < 33 ||
                 ContextCompat.checkSelfPermission(c, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
             ) NotificationManagerCompat.from(c).notify(id, n)
+        }
+
+        fun notifyNews(c: Context, id: Int, title: String, body: String) {
+            channels(c)
+            post(c, id, NotificationCompat.Builder(c, "duyuru").setSmallIcon(R.drawable.ic_notify).setColor(Downloads.accent.color.toArgb())
+                .setContentTitle(title).setContentText(body).setStyle(NotificationCompat.BigTextStyle().bigText(body))
+                .setAutoCancel(true).setContentIntent(openApp(c)).build())
         }
 
         fun notifyDone(c: Context, id: String, title: String) {

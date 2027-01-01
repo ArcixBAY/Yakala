@@ -1,11 +1,13 @@
 'use strict';
-const { app, BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, Notification, session, shell } = require('electron');
+const { app, BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, net, Notification, session, shell } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
+const { spawn } = require('node:child_process');
 const { parseLink } = require('./lib/links');
 const { Engine, QUALITIES } = require('./lib/engine');
 const { toNetscape, SITES } = require('./lib/cookies');
+const { FEED_URL, FILES, readFeed, fetchVerified } = require('./lib/feed');
 
 const WIN = process.platform === 'win32';
 if (process.env.YAKALA_DATA) app.setPath('userData', process.env.YAKALA_DATA);
@@ -20,7 +22,7 @@ const pluginDir = app.isPackaged ? path.join(resources, 'plugins') : path.join(_
 let win = null;
 let engine = null;
 let updating = null;
-let state = { dir: null, quality: 'best', theme: 'mor', lastClip: '', history: [], accounts: {}, lastUpdate: 0, bundled: '' };
+let state = { dir: null, quality: 'best', theme: 'mor', lastClip: '', history: [], accounts: {}, lastUpdate: 0, bundled: '', newsOn: true, newsShown: '', newsClosed: '' };
 const jobs = new Map(); // id -> {item, cancel}
 const previews = new Map();
 
@@ -78,6 +80,56 @@ function updateEngine() {
 function maybeUpdate() {
   if (process.env.YAKALA_NO_UPDATE || jobs.size || Date.now() - state.lastUpdate < 24 * 3600 * 1000) return;
   updateEngine();
+}
+
+// ---------- yeni sürüm ve duyurular ----------
+let feed = { update: null, news: null };
+let installing = false;
+const visibleFeed = () => ({
+  update: feed.update && { version: feed.update.version, notes: feed.update.notes },
+  news: state.newsOn && feed.news && feed.news.id !== state.newsClosed ? feed.news : null,
+});
+async function checkFeed() {
+  try {
+    const res = await net.fetch(process.env.YAKALA_FEED || FEED_URL, { cache: 'no-store', signal: AbortSignal.timeout(20000) });
+    if (!res.ok) return false;
+    const today = new Date().toLocaleDateString('sv-SE'); // yerel tarih, 2027-01-01 biçiminde
+    feed = readFeed(await res.json(), { version: app.getVersion(), target: 'pc', today, base: process.env.YAKALA_FEED ? 'http' : FILES });
+  } catch { return false; }
+  const shown = visibleFeed();
+  send('feed', shown);
+  if (shown.news && shown.news.id !== state.newsShown) {
+    state.newsShown = shown.news.id;
+    save();
+    if (Notification.isSupported()) {
+      const n = new Notification({ title: shown.news.title, body: shown.news.body });
+      n.on('click', () => { if (win && !win.isDestroyed()) { win.show(); win.focus(); } });
+      n.show();
+    }
+  }
+  return true;
+}
+/** Kurulum dosyasını indirir, doğrular, sessizce kurar. Kurulum bitince uygulamayı kurucu yeniden açar. */
+async function installUpdate() {
+  const update = feed.update;
+  if (!update || installing) return { error: 'Güncelleme bulunamadı.' };
+  if (jobs.size) return { error: 'Önce süren indirmelerin bitmesini bekle.' };
+  installing = true;
+  try {
+    const file = path.join(app.getPath('temp'), 'yakala-guncelleme', 'Yakala-Kurulum.exe');
+    let last = -1;
+    await fetchVerified((u) => net.fetch(u), update, file, (p) => { if (p !== last) { last = p; send('update-progress', p); } });
+    if (jobs.size) return { error: 'Önce süren indirmelerin bitmesini bekle.' };
+    if (WIN) {
+      await new Promise((resolve, reject) => {
+        const child = spawn(file, ['--updated', '/S', '--force-run'], { detached: true, stdio: 'ignore' });
+        child.once('spawn', () => { child.unref(); resolve(); });
+        child.once('error', reject);
+      });
+      app.quit();
+    }
+    return { ok: true };
+  } catch { return { error: 'Güncelleme indirilemedi. İnternetini kontrol edip tekrar dene.' }; } finally { installing = false; }
 }
 
 // ---------- hesaplar ----------
@@ -156,6 +208,7 @@ function upsertHistory(item) {
 }
 
 async function startDownload({ url, quality, title, thumbnail }) {
+  if (installing) return null;
   const link = parseLink(url);
   if (!link) return null;
   const item = {
@@ -215,7 +268,7 @@ function wireIpc() {
     dir: state.dir, quality: state.quality,
     qualities: Object.entries(QUALITIES).map(([id, q]) => ({ id, label: q.label })),
     sites: Object.entries(SITES).map(([id, s]) => ({ id, name: s.name })),
-    accounts: state.accounts, version: app.getVersion(),
+    accounts: state.accounts, version: app.getVersion(), newsOn: state.newsOn, feed: visibleFeed(),
   }));
   ipcMain.handle('parse', (_e, text) => parseLink(text));
   ipcMain.handle('paste', async () => (await clipboard.readText()).slice(0, 5000));
@@ -262,6 +315,10 @@ function wireIpc() {
   ipcMain.handle('login', (_e, key) => loginTo(key));
   ipcMain.handle('logout', (_e, key) => logout(key));
   ipcMain.handle('update-engine', async () => (jobs.size ? { ok: false, busy: true } : updateEngine()));
+  ipcMain.handle('check-app', async () => ({ ok: await checkFeed(), update: visibleFeed().update }));
+  ipcMain.handle('install-update', () => installUpdate());
+  ipcMain.handle('close-news', (_e, id) => { state.newsClosed = String(id); save(); });
+  ipcMain.handle('news-on', (_e, on) => { state.newsOn = Boolean(on); save(); send('feed', visibleFeed()); });
   ipcMain.handle('engine-version', () => engine.version());
   ipcMain.on('ready', checkClipboard);
 }
@@ -303,6 +360,8 @@ app.whenReady().then(() => {
   setupEngine();
   wireIpc();
   createWindow();
+  setTimeout(checkFeed, 3000);
+  setInterval(checkFeed, 6 * 3600 * 1000);
   setTimeout(maybeUpdate, 20000);
   setInterval(maybeUpdate, 3600 * 1000);
 });

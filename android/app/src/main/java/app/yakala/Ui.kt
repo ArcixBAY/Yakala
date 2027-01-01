@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -99,6 +100,7 @@ fun MainScreen(
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Header(text, message, { text = it; message = "" }, ::submit) { settings = true }
+        Cards()
         if (items.isEmpty()) Empty()
         else LazyColumn(contentPadding = WindowInsets.navigationBars.asPaddingValues()) {
             items(items, key = { it.id }) { item ->
@@ -136,6 +138,42 @@ private fun Header(text: String, message: String, onText: (String) -> Unit, onSu
             }
         }
         if (message.isNotEmpty()) Text(message, Modifier.padding(top = 10.dp), color = OnHot, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+// ---------- yeni sürüm ve duyuru kartları ----------
+@Composable
+private fun Cards() {
+    val context = LocalContext.current
+    val progress = Feed.progress
+    if (progress != null) Card("Yakala güncelleniyor", if (progress >= 100) "Kurulum ekranı açılıyor" else "İndiriliyor, %$progress") {
+        LinearProgressIndicator({ progress / 100f }, Modifier.fillMaxWidth().padding(vertical = 10.dp).height(6.dp), color = Hot,
+            trackColor = MaterialTheme.colorScheme.surface, gapSize = 0.dp, drawStopIndicator = {})
+    } else Feed.updateCard?.let { u ->
+        Card("Yeni sürüm var: ${u.version}. Güncelleyeyim mi?", u.notes) {
+            if (Feed.problem.isNotEmpty()) Text(Feed.problem, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Button({ Feed.install(context) }, shape = RoundedCornerShape(10.dp)) { Text("Güncelle", fontWeight = FontWeight.Bold) }
+                TextButton({ Feed.later() }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)) { Text("Sonra", fontWeight = FontWeight.SemiBold) }
+            }
+        }
+    }
+    Feed.newsCard?.let { n ->
+        Card(n.title, n.body) {
+            TextButton({ Feed.closeNews(n.id) }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface), contentPadding = PaddingValues(0.dp)) {
+                Text("Tamam", fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Card(title: String, body: String, actions: @Composable ColumnScope.() -> Unit) {
+    val c = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth().padding(20.dp, 14.dp, 20.dp, 0.dp).clip(RoundedCornerShape(14.dp)).background(Hot.copy(alpha = .12f)).padding(16.dp, 14.dp, 16.dp, 6.dp)) {
+        Text(title, fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold, color = c.onSurface)
+        if (body.isNotEmpty()) Text(body, Modifier.padding(top = 3.dp), fontSize = 15.sp, lineHeight = 21.sp, color = c.onSurface)
+        actions()
     }
 }
 
@@ -305,6 +343,9 @@ private fun SettingsSheet(onDismiss: () -> Unit, onLogin: (Site, () -> Unit) -> 
     var signedIn by remember { mutableStateOf(Site.entries.filter { Accounts.signedIn(it) }.toSet()) }
     var engine by remember { mutableStateOf("Sürüm okunuyor") }
     var busy by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    var checking by remember { mutableStateOf(false) }
+    var appLine by remember { mutableStateOf("Sürüm ${BuildConfig.VERSION_NAME}") }
     LaunchedEffect(Unit) { engine = runCatching { "Sürüm ${withContext(Dispatchers.IO) { Engine.version() }}" }.getOrDefault("Motor açılamadı") }
     ModalBottomSheet(onDismiss, Modifier.statusBarsPadding(), sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.surfaceContainerLow) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(22.dp, 0.dp, 22.dp, 24.dp)) {
@@ -320,6 +361,19 @@ private fun SettingsSheet(onDismiss: () -> Unit, onLogin: (Site, () -> Unit) -> 
                 Line(if (on) "${s.title}, giriş yapıldı" else s.title, if (on) "Çıkış yap" else "Giriş yap") {
                     if (on) { Accounts.signOut(s); signedIn = signedIn - s } else onLogin(s) { signedIn = signedIn + s }
                 }
+            }
+            Title("Uygulama")
+            Line(if (checking) "Denetleniyor" else Feed.update?.let { "Yeni sürüm var: ${it.version}" } ?: appLine, if (Feed.update != null) "Güncelle" else "Denetle", !checking) {
+                if (Feed.update != null) { Feed.install(context); onDismiss() }
+                else scope.launch {
+                    checking = true
+                    appLine = if (Feed.check()) "Güncel, sürüm ${BuildConfig.VERSION_NAME}" else "Denetlenemedi. İnternetini kontrol et."
+                    checking = false
+                }
+            }
+            Row(Modifier.fillMaxWidth().toggleable(Feed.newsOn, role = Role.Switch) { Feed.newsOn = it }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Duyuruları göster", Modifier.weight(1f).padding(end = 12.dp))
+                Switch(Feed.newsOn, null)
             }
             Title("İndirme motoru")
             Line(engine, "Güncelle", !busy) {
