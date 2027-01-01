@@ -80,6 +80,9 @@ object Feed {
     var newsOn: Boolean
         get() = newsOnState ?: prefs.getBoolean("newsOn", true)
         set(v) { newsOnState = v; prefs.edit { putBoolean("newsOn", v) } }
+    var askedNotifications: Boolean
+        get() = prefs.getBoolean("askedNotifications", false)
+        set(v) = prefs.edit { putBoolean("askedNotifications", v) }
     private val closed get() = closedState ?: prefs.getString("newsClosed", "").orEmpty()
     val update: AppUpdate? get() = info.update
     val updateCard: AppUpdate? get() = info.update?.takeIf { it.version != laterVersion }
@@ -87,8 +90,8 @@ object Feed {
 
     fun start(context: Context) {
         app = context.applicationContext
-        WorkManager.getInstance(app).enqueueUniquePeriodicWork("duyuru", ExistingPeriodicWorkPolicy.KEEP,
-            PeriodicWorkRequestBuilder<FeedWorker>(6, TimeUnit.HOURS)
+        WorkManager.getInstance(app).enqueueUniquePeriodicWork("duyuru", ExistingPeriodicWorkPolicy.UPDATE,
+            PeriodicWorkRequestBuilder<FeedWorker>(3, TimeUnit.HOURS)
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()).build())
     }
 

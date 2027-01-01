@@ -89,6 +89,7 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(accent) {
                 enableEdgeToEdge(statusBarStyle = if (accent.on == Color.White) SystemBarStyle.dark(0) else SystemBarStyle.light(0, 0))
             }
+            LaunchedEffect(Unit) { askNotifications() }
             YakalaTheme(accent) {
                 MainScreen(
                     ask = model.ask,
@@ -130,6 +131,14 @@ class MainActivity : ComponentActivity() {
     private fun fromShare(intent: Intent?) {
         if (intent?.action != Intent.ACTION_SEND) return
         Links.parse(intent.getStringExtra(Intent.EXTRA_TEXT))?.let { model.open(it, this) }
+    }
+
+    /** Duyurular ulaşabilsin diye bildirim izni ilk açılışta bir kez istenir. */
+    private fun askNotifications() {
+        if (Build.VERSION.SDK_INT < 33 || Feed.askedNotifications) return
+        Feed.askedNotifications = true
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+            permission.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
     private fun signIn(site: Site, then: () -> Unit) {
