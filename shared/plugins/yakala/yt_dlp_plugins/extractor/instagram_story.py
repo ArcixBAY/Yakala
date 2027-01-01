@@ -19,8 +19,12 @@ class YakalaInstagramShareIE(InfoExtractor):
         share_id = self._match_id(url)
         # Bilerek çerezsiz: oturum çerezi gönderilince Instagram asıl içerik yerine ana sayfaya yönlendirebiliyor.
         request = Request(url, headers={'Sec-Fetch-Mode': 'navigate'}, extensions={'cookiejar': YoutubeDLCookieJar()})
-        target = self._request_webpage(request, share_id, 'Kısa link açılıyor').url
+        # Yönlendirme giriş sayfasında biter; o sayfa 429 verse bile asıl adres "next" içinde durur.
+        handle = self._request_webpage(request, share_id, 'Kısa link açılıyor', expected_status=429)
+        target = handle.url
         parsed = urllib.parse.urlparse(target)
+        if handle.status == 429 and parsed.path.startswith('/share/'):
+            raise ExtractorError('HTTP Error 429: Too Many Requests', expected=True)
         if parsed.path.startswith('/accounts/login'):
             target = urllib.parse.urljoin(target, urllib.parse.parse_qs(parsed.query).get('next', ['/'])[0])
             parsed = urllib.parse.urlparse(target)
