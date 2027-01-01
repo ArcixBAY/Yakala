@@ -56,6 +56,7 @@ function build(it) {
       acts.append(button(`${site.name} hesabına giriş yap`, async () => { if (await api.login(site.id)) { cfg.accounts[site.id] = true; retry(it); } }));
     }
     acts.append(button('Tekrar dene', () => retry(it)));
+    acts.append(button('Hatayı kopyala', async (e) => { const b = e.target; await api.copyError(it.id); b.textContent = 'Kopyalandı'; }));
   }
   if (it.status !== 'running') acts.append(button('Listeden sil', () => { api.remove(it.id); drop(it.id); }));
   const meta = el('p', { className: `meta ${it.status === 'error' ? 'err' : it.status === 'done' ? 'ok' : ''}`, textContent: describe(it) });

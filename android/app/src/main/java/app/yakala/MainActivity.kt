@@ -134,6 +134,8 @@ class MainActivity : ComponentActivity() {
 
     private fun signIn(site: Site, then: () -> Unit) {
         afterLogin = then
+        // Eski oturum dururken giriş ekranı açılır açılmaz "giriş yapıldı" sanılıp kapanırdı.
+        if (Accounts.signedIn(site)) Accounts.signOut(site)
         login.launch(Intent(this, LoginActivity::class.java).putExtra("site", site.id))
     }
 

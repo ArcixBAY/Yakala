@@ -14,12 +14,24 @@ const QUALITIES = {
 const PROGRESS = 'download:YKLP|%(progress.downloaded_bytes)s|%(progress.total_bytes)s|%(progress.total_bytes_estimate)s'
   + '|%(progress.speed)s|%(progress.eta)s|%(info.format_id)s|%(info.acodec)s|%(info.playlist_index)s|%(info.n_entries)s';
 
+// Kendi eklentilerimizin (shared/plugins) verdiği hata kodları.
+const OWN_ERRORS = {
+  YKL_LOGIN: { code: 'login', message: 'Instagram hikâyeleri giriş yapmadan göstermiyor.' },
+  YKL_SESSION: { code: 'login', message: 'Instagram oturumu geçersiz. Yeniden giriş yap.' },
+  YKL_CHECKPOINT: { code: 'blocked', message: 'Instagram doğrulama istiyor. Instagram uygulamasını açıp onayla, sonra tekrar dene.' },
+  YKL_PHOTO: { code: 'novideo', message: 'Bu hikâye fotoğraf, video değil.' },
+  YKL_STORY_GONE: { code: 'gone', message: 'Hikâye açılamadı. Süresi dolmuş ya da hesap gizli olabilir.' },
+  YKL_SHARE_DEAD: { code: 'gone', message: 'Bu paylaşım linki artık çalışmıyor.' },
+};
+
 /** Ham yt-dlp hatasını kullanıcıya gösterilecek kısa bir Türkçe açıklamaya çevirir. */
-function explainError(stderr) {
+function explainError(stderr, signedIn = false) {
   const line = String(stderr).split(/\r?\n/).filter((l) => l.startsWith('ERROR')).pop() || String(stderr).trim();
   const has = (re) => re.test(line);
+  const own = /YKL_[A-Z_]+/.exec(line);
+  if (own && OWN_ERRORS[own[0]]) return OWN_ERRORS[own[0]];
   if (has(/not a bot|sign in|log ?in|login|cookies|logged.in|empty media response|age.restricted|confirm your age|NSFW|private/i)) {
-    return { code: 'login', message: 'Bu video giriş yapmadan açılmıyor.' };
+    return { code: 'login', message: signedIn ? 'Giriş yapılmış ama site videoyu vermedi. Yeniden giriş yapmayı dene.' : 'Bu video giriş yapmadan açılmıyor.' };
   }
   if (has(/no video|There is no video|No media|no formats|Requested format/i)) {
     return { code: 'novideo', message: 'Bu bağlantıda indirilebilir video bulunamadı.' };
@@ -98,7 +110,7 @@ class Engine {
   info(url, cookieFile) {
     const job = this.run([...this.baseArgs(cookieFile), '-J', '--playlist-end', '1', '--no-warnings', '--', url]);
     const result = job.result.then((r) => {
-      if (r.code !== 0) return { error: explainError(r.stderr), detail: r.stderr };
+      if (r.code !== 0) return { error: explainError(r.stderr, Boolean(cookieFile)), detail: r.stderr };
       try {
         const data = JSON.parse(r.out);
         const first = (data.entries && data.entries[0]) || data;
@@ -131,7 +143,7 @@ class Engine {
     const result = job.result.then((r) => {
       // Galeride bir öğe hata verse bile inenleri başarı say.
       if (files.length) return { files };
-      return { error: explainError(r.stderr), detail: r.stderr };
+      return { error: explainError(r.stderr, Boolean(cookieFile)), detail: r.stderr };
     });
     return { result, cancel: job.cancel };
   }

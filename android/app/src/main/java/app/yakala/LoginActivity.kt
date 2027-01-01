@@ -17,9 +17,14 @@ import androidx.core.view.WindowInsetsCompat
 class LoginActivity : ComponentActivity() {
     private lateinit var web: WebView
     private lateinit var site: Site
+    private var seen = false
     private val poll = object : Runnable {
         override fun run() {
-            if (Accounts.signedIn(site)) {
+            if (Accounts.signedIn(site) && !seen) {
+                // Site kalan çerezlerini de yazsın diye kapanmadan önce kısa bir süre bekle.
+                seen = true
+                web.postDelayed(this, 2000)
+            } else if (seen) {
                 CookieManager.getInstance().flush()
                 setResult(Activity.RESULT_OK)
                 finish()

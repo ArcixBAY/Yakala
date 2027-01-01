@@ -18,7 +18,13 @@ class LinksTest {
             assertEquals(text, c.getBoolean("ask"), got.ask)
             if (c.has("url")) assertEquals(c.getString("url"), got.url)
         }
-        assertEquals(34, cases.length())
+        assertEquals(36, cases.length())
+    }
+
+    @Test fun ownErrorCodes() {
+        assertEquals("login", explainError("WARNING: x\nERROR: [instagram:story:tek] 1: YKL_SESSION HTTP 200 /").code)
+        assertEquals("gone", explainError("ERROR: [x] 1: YKL_STORY_GONE yt-dlp: You need to log in").code)
+        assertEquals("novideo", explainError("ERROR: [x] 1: YKL_PHOTO").code)
     }
 
     @Test fun progressNeverGoesBack() {

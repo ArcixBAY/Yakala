@@ -1,6 +1,8 @@
 package app.yakala
 
 import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.BitmapFactory
@@ -46,6 +48,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -175,6 +178,7 @@ private fun describe(it: Item): String = when (it.status) {
 @Composable
 private fun Row(item: Item, onLogin: (Site, () -> Unit) -> Unit) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val c = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth().padding(20.dp, 16.dp)) {
         Box(Modifier.size(92.dp, 64.dp).clip(RoundedCornerShape(10.dp)).background(c.surfaceVariant), contentAlignment = Alignment.Center) {
@@ -200,6 +204,7 @@ private fun Row(item: Item, onLogin: (Site, () -> Unit) -> Unit) {
                         val site = Site.of(item.login)
                         if (item.problem?.code == "login" && site != null) Small("${site.title} hesabına giriş yap") { onLogin(site) { Downloads.retry(item) } }
                         Small("Tekrar dene") { Downloads.retry(item) }
+                        Small("Hatayı kopyala") { copyError(context, item, scope) }
                         Small("Listeden sil") { Downloads.remove(item.id) }
                     }
                 }
@@ -214,6 +219,20 @@ private fun Small(label: String, enabled: Boolean = true, onClick: () -> Unit) {
     Button(onClick, enabled = enabled, shape = RoundedCornerShape(10.dp), contentPadding = PaddingValues(horizontal = 14.dp),
         colors = ButtonDefaults.buttonColors(containerColor = c.surfaceVariant, contentColor = c.onSurface)) {
         Text(label, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+private fun copyError(context: Context, item: Item, scope: CoroutineScope) {
+    scope.launch {
+        val engine = withContext(Dispatchers.IO) { runCatching { Engine.version() }.getOrDefault("?") }
+        val signedIn = Site.of(item.login)?.let { Accounts.signedIn(it) } == true
+        val text = listOf("Yakala ${BuildConfig.VERSION_NAME} (Android ${Build.VERSION.RELEASE}), motor $engine", item.url,
+            "Giriş: ${if (signedIn) "var" else "yok"}", item.problem?.message.orEmpty(), item.detail).joinToString("\n")
+        val cm = context.getSystemService(ClipboardManager::class.java)
+        cm.setPrimaryClip(ClipData.newPlainText("Yakala hata", text))
+        // İçindeki link yüzünden "indirmek ister misin?" diye sorma.
+        cm.primaryClipDescription?.let { Downloads.lastClip = it.timestamp.toString() }
+        Toast.makeText(context, "Hata kopyalandı", Toast.LENGTH_SHORT).show()
     }
 }
 

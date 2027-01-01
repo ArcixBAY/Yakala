@@ -40,6 +40,7 @@ data class Item(
     val id: String, val url: String, val platform: String, val login: String?, val quality: Quality,
     val title: String, val thumbnail: String?, val status: Status = Status.RUNNING,
     val progress: Progress = Progress(0f, null, null), val uris: List<String> = emptyList(), val problem: Problem? = null,
+    val detail: String = "",
 )
 
 /** Bütün indirmeler. Ekran kapansa da yaşar; süreci DownloadService ayakta tutar. */
@@ -118,7 +119,7 @@ object Downloads {
         } catch (e: Exception) {
             if (item.id !in cancelled) {
                 val problem = (e as? EngineException)?.problem ?: explainError(e.toString())
-                change(item.id) { it.copy(status = Status.ERROR, problem = problem) }
+                change(item.id) { it.copy(status = Status.ERROR, problem = problem, detail = ((e as? EngineException)?.detail ?: e.toString()).takeLast(1500)) }
             }
         } finally {
             cookies?.delete()
@@ -190,7 +191,7 @@ object Downloads {
         state.value.filter { it.status != Status.RUNNING }.take(100).forEach {
             list.put(JSONObject().put("id", it.id).put("url", it.url).put("platform", it.platform).put("login", it.login)
                 .put("quality", it.quality.name).put("title", it.title).put("thumbnail", it.thumbnail).put("status", it.status.name)
-                .put("uris", JSONArray(it.uris)).put("code", it.problem?.code).put("message", it.problem?.message))
+                .put("uris", JSONArray(it.uris)).put("code", it.problem?.code).put("message", it.problem?.message).put("detail", it.detail))
         }
         prefs.edit { putString("items", list.toString()) }
     }
@@ -203,7 +204,7 @@ object Downloads {
             val uris = o.getJSONArray("uris")
             Item(o.getString("id"), o.getString("url"), o.getString("platform"), s("login"), Quality.valueOf(o.getString("quality")),
                 o.getString("title"), s("thumbnail"), Status.valueOf(o.getString("status")),
-                uris = (0 until uris.length()).map { uris.getString(it) }, problem = s("code")?.let { Problem(it, s("message").orEmpty()) })
+                uris = (0 until uris.length()).map { uris.getString(it) }, problem = s("code")?.let { Problem(it, s("message").orEmpty()) }, detail = s("detail").orEmpty())
         }
     }.getOrDefault(emptyList())
 }

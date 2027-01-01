@@ -94,9 +94,11 @@ async function cookieFileFor(login) {
 }
 const dropFile = (file) => { if (file) fs.rm(file, { force: true }, () => {}); };
 
-function loginTo(key) {
+async function loginTo(key) {
   const site = SITES[key];
   if (!site) return Promise.resolve(false);
+  // Eski oturum dururken pencere açılır açılmaz "giriş yapıldı" sanılıp kapanırdı.
+  if (state.accounts[key]) await logout(key);
   return new Promise((resolve) => {
     const ses = partition();
     const w = new BrowserWindow({
@@ -239,6 +241,15 @@ function wireIpc() {
     if (!file || !fs.existsSync(file)) return false;
     if (how === 'folder') shell.showItemInFolder(file); else await shell.openPath(file);
     return true;
+  });
+  ipcMain.handle('copy-error', async (_e, id) => {
+    const h = state.history.find((x) => x.id === id);
+    if (!h) return;
+    const text = [`Yakala ${app.getVersion()} (PC), motor ${await engine.version()}`, h.url, `Giriş: ${h.login && state.accounts[h.login] ? 'var' : 'yok'}`,
+      h.error?.message, String(h.detail || '').slice(-1500)].join('\n');
+    state.lastClip = text; // içindeki link yüzünden tekrar sorma
+    save();
+    await clipboard.writeText(text);
   });
   ipcMain.handle('open-dir', () => { fs.mkdirSync(state.dir, { recursive: true }); return shell.openPath(state.dir); });
   ipcMain.handle('pick-dir', async () => {

@@ -16,8 +16,8 @@ android {
         applicationId = "app.yakala"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 3
+        versionName = "1.1.1"
         buildConfigField("String", "YTDLP_VERSION", "\"2026.12.12\"")
     }
     signingConfigs {

@@ -24,13 +24,24 @@ data class Problem(val code: String, val message: String)
 data class VideoInfo(val title: String, val uploader: String?, val duration: Double?, val thumbnail: String?, val live: Boolean)
 class EngineException(val problem: Problem, val detail: String) : Exception(problem.message)
 
+/** Kendi eklentilerimizin (shared/plugins) verdiği hata kodları. */
+private val ownErrors = mapOf(
+    "YKL_LOGIN" to Problem("login", "Instagram hikâyeleri giriş yapmadan göstermiyor."),
+    "YKL_SESSION" to Problem("login", "Instagram oturumu geçersiz. Yeniden giriş yap."),
+    "YKL_CHECKPOINT" to Problem("blocked", "Instagram doğrulama istiyor. Instagram uygulamasını açıp onayla, sonra tekrar dene."),
+    "YKL_PHOTO" to Problem("novideo", "Bu hikâye fotoğraf, video değil."),
+    "YKL_STORY_GONE" to Problem("gone", "Hikâye açılamadı. Süresi dolmuş ya da hesap gizli olabilir."),
+    "YKL_SHARE_DEAD" to Problem("gone", "Bu paylaşım linki artık çalışmıyor."),
+)
+
 /** Ham yt-dlp hatasını kısa bir Türkçe açıklamaya çevirir. pc/lib/engine.js ile aynı kurallar. */
-fun explainError(stderr: String): Problem {
+fun explainError(stderr: String, signedIn: Boolean = false): Problem {
     val line = stderr.lines().lastOrNull { it.startsWith("ERROR") } ?: stderr.trim()
+    Regex("YKL_[A-Z_]+").find(line)?.let { ownErrors[it.value] }?.let { return it }
     fun has(re: String) = Regex(re, RegexOption.IGNORE_CASE).containsMatchIn(line)
     return when {
         has("not a bot|sign in|log ?in|login|cookies|logged.in|empty media response|age.restricted|confirm your age|NSFW|private") ->
-            Problem("login", "Bu video giriş yapmadan açılmıyor.")
+            Problem("login", if (signedIn) "Giriş yapılmış ama site videoyu vermedi. Yeniden giriş yapmayı dene." else "Bu video giriş yapmadan açılmıyor.")
         has("no video|There is no video|No media|no formats|Requested format") -> Problem("novideo", "Bu bağlantıda indirilebilir video bulunamadı.")
         has("Unsupported URL|is not a valid URL") -> Problem("unsupported", "Bu site ya da bağlantı türü desteklenmiyor.")
         has("DRM") -> Problem("drm", "Bu video kopya korumalı (DRM), indirilemiyor.")
@@ -103,8 +114,8 @@ object Engine {
         if (cookies != null) addOption("--cookies", cookies.absolutePath)
     }
 
-    private fun failure(e: Exception): EngineException =
-        e as? EngineException ?: EngineException(explainError(e.message.orEmpty()), e.message.orEmpty())
+    private fun failure(e: Exception, signedIn: Boolean): EngineException =
+        e as? EngineException ?: EngineException(explainError(e.message.orEmpty(), signedIn), e.message.orEmpty())
 
     /** Bloklar; arka plan iş parçacığında çağrılmalı. */
     suspend fun info(url: String, cookies: File?, processId: String): VideoInfo {
@@ -125,7 +136,7 @@ object Engine {
         } catch (e: YoutubeDL.CanceledException) {
             throw e
         } catch (e: Exception) {
-            throw failure(e)
+            throw failure(e, cookies != null)
         }
     }
 
@@ -163,7 +174,7 @@ object Engine {
         }
         // Galeride bir öğe hata verse bile inenleri başarı say.
         val done = files.filter { it.isFile }
-        if (done.isEmpty()) throw failure(error ?: Exception("no video"))
+        if (done.isEmpty()) throw failure(error ?: Exception("no video"), cookies != null)
         return done
     }
 
