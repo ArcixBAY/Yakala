@@ -1,5 +1,25 @@
 {
-  "surum": null,
+  "surum": {
+    "no": "1.2.2",
+    "yenilikler": "Bayramlarda ve özel günlerde Yakala'dan mesaj gelir. Duyurular daha çabuk ulaşır.",
+    "dosyalar": {
+      "pc": {
+        "url": "https://github.com/ArcixBAY/Yakala/releases/download/v1.2.2/Yakala-Kurulum.exe",
+        "boyut": 190228807,
+        "sha256": "3999add021b097d7e0ef5ac145586626398aa96962e4af96d25fa205fee25750"
+      },
+      "arm64-v8a": {
+        "url": "https://github.com/ArcixBAY/Yakala/releases/download/v1.2.2/Yakala-Android.apk",
+        "boyut": 62513260,
+        "sha256": "5804da4813a7bf539ac81859740f7c243918c9caa893c4285c6350e9a9875f3b"
+      },
+      "armeabi-v7a": {
+        "url": "https://github.com/ArcixBAY/Yakala/releases/download/v1.2.2/Yakala-Android-eski-telefon.apk",
+        "boyut": 55860126,
+        "sha256": "6696b60cc77ea8d3efabab704d68068f33ad4fb569081f305139cc99cef0ef30"
+      }
+    }
+  },
   "duyuru": {
     "id": "2027-yeni-yil-bildirim",
     "baslik": "Mutlu yıllar! 🎉",
